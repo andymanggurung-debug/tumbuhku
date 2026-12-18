@@ -47,6 +47,12 @@ source "$ENV_FILE"
 set +a
 node "$BOT_DIR/dist/set-menu.js"
 
+# Install runtime files to /opt/tumbuhku-bot so unprivileged user can access them with ProtectHome=true
+OPT_DIR="/opt/tumbuhku-bot"
+mkdir -p "$OPT_DIR"
+cp -r "$BOT_DIR/dist" "$BOT_DIR/node_modules" "$BOT_DIR/package.json" "$OPT_DIR/"
+chown -R "$SERVICE_USER:$SERVICE_USER" "$OPT_DIR"
+
 cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
 Description=TumbuhKu Telegram Bot (grammY long polling)
@@ -57,15 +63,15 @@ Wants=network-online.target
 Type=simple
 User=$SERVICE_USER
 Group=$SERVICE_USER
-WorkingDirectory=$BOT_DIR
+WorkingDirectory=$OPT_DIR
 EnvironmentFile=$ENV_FILE
-ExecStart=$(command -v node) $BOT_DIR/dist/index.js
+ExecStart=$(command -v node) $OPT_DIR/dist/index.js
 Restart=on-failure
 RestartSec=5
 MemoryMax=256M
 NoNewPrivileges=true
 ProtectSystem=strict
-ProtectHome=read-only
+ProtectHome=true
 PrivateTmp=true
 
 [Install]

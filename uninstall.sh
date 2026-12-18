@@ -12,6 +12,6 @@ fi
 systemctl disable --now "$SERVICE_NAME" 2>/dev/null || true
 rm -f "/etc/systemd/system/${SERVICE_NAME}.service"
 systemctl daemon-reload
-rm -rf /etc/tumbuhku
+rm -rf /etc/tumbuhku /opt/tumbuhku-bot
 userdel "$SERVICE_USER" 2>/dev/null || true
 echo "Uninstalled $SERVICE_NAME."
