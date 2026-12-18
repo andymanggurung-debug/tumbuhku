@@ -99,6 +99,68 @@ describe('storage (Telegram CloudStorage + chunking + errors)', () => {
     expect(loaded[0].measurements[0].notes).toBe(bigNotes);
   });
 
+  it('chunks emoji and accented names by UTF-8 byte length (<= 3800 bytes)', async () => {
+    const emojiNotes = '👶🏻Åsa-Élodie '.repeat(350); // > 4096 UTF-8 bytes
+    const rec: ChildRecord = {
+      profile: { id: 'c2e', name: '👶🏻 Åsa-Élodie', sex: 'F', dob: '2024-05-01', createdAt: 2 },
+      measurements: [
+        {
+          id: 'm1',
+          childId: 'c2e',
+          date: '2024-11-01',
+          weightKg: 7.5,
+          heightCm: 66.0,
+          headCircCm: 43.0,
+          position: 'lying',
+          notes: emojiNotes,
+          createdAt: 3,
+        },
+      ],
+    };
+    await saveChildRecord(rec);
+    const enc = new TextEncoder();
+    for (const [k, v] of cloudMap.entries()) {
+      if (k.startsWith('tk_child_c2e_c')) {
+        expect(enc.encode(v).length).toBeLessThanOrEqual(3800);
+      }
+    }
+    const loaded = await loadAllRecords();
+    expect(loaded[0].profile.name).toBe('👶🏻 Åsa-Élodie');
+    expect(loaded[0].measurements[0].notes).toBe(emojiNotes);
+  });
+
+  it('detects partial-write / checksum mismatch on read', async () => {
+    const rec: ChildRecord = {
+      profile: { id: 'c_corrupt', name: 'Corrupt', sex: 'M', dob: '2024-01-01', createdAt: 5 },
+      measurements: [],
+    };
+    await saveChildRecord(rec);
+    cloudMap.set('tk_child_c_corrupt_c0', '{"tampered":true}');
+    await expect(loadAllRecords()).rejects.toThrow(/checksum/i);
+  });
+
+  it('enforces CloudStorage 1024-item limit', async () => {
+    (globalThis as any).window.Telegram.WebApp.CloudStorage.setItem = (
+      k: string,
+      v: string,
+      cb: (err: string | null, ok?: boolean) => void
+    ) => {
+      if (!cloudMap.has(k) && cloudMap.size >= 1024) {
+        cb('STORAGE_LIMIT_EXCEEDED');
+        return;
+      }
+      cloudMap.set(k, v);
+      cb(null, true);
+    };
+    for (let i = 0; i < 1024; i++) cloudMap.set(`dummy_${i}`, '1');
+    await expect(
+      saveChildRecord({
+        profile: { id: 'c_limit', name: 'Limit', sex: 'M', dob: '2024-01-01', createdAt: 6 },
+        measurements: [],
+      })
+    ).rejects.toThrow(/STORAGE_LIMIT_EXCEEDED/);
+  });
+
   it('surfaces CloudStorage errors clearly', async () => {
     (globalThis as any).window.Telegram.WebApp.CloudStorage.setItem = (
       _k: string,

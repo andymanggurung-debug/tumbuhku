@@ -27,8 +27,39 @@ export interface ChildRecord {
 }
 
 const INDEX_KEY = 'tk_index';
-const CHUNK_LIMIT = 3800; // Telegram CloudStorage max value size is 4096 bytes
+// Telegram CloudStorage limits: max 1024 keys, key 1-128 chars, value max 4096 chars/bytes.
+// Use 3800 UTF-8 bytes per chunk as a safe margin.
+const CHUNK_BYTE_LIMIT = 3800;
 const LOCAL_PREFIX = 'tumbuhku_';
+const encoder = new TextEncoder();
+
+function fnv1a(str: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function splitUtf8Chunks(str: string, maxBytes: number): string[] {
+  const chunks: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  for (const ch of str) {
+    const b = encoder.encode(ch).length;
+    if (currentBytes + b > maxBytes && current.length > 0) {
+      chunks.push(current);
+      current = ch;
+      currentBytes = b;
+    } else {
+      current += ch;
+      currentBytes += b;
+    }
+  }
+  if (current.length > 0 || chunks.length === 0) chunks.push(current);
+  return chunks;
+}
 
 export interface CloudStorageLike {
   setItem: (key: string, value: string, cb: (err: string | null, ok?: boolean) => void) => void;
@@ -87,15 +118,13 @@ async function removeKeys(keys: string[]): Promise<void> {
 }
 
 export async function writeChunked(baseKey: string, jsonStr: string): Promise<void> {
-  const chunks: string[] = [];
-  for (let i = 0; i < jsonStr.length; i += CHUNK_LIMIT) {
-    chunks.push(jsonStr.slice(i, i + CHUNK_LIMIT));
-  }
-  if (chunks.length === 0) chunks.push('');
-  await setItem(baseKey, JSON.stringify({ chunks: chunks.length }));
+  const chunks = splitUtf8Chunks(jsonStr, CHUNK_BYTE_LIMIT);
+  const checksum = fnv1a(jsonStr);
+  // Write all chunks first, then manifest last
   for (let i = 0; i < chunks.length; i++) {
     await setItem(`${baseKey}_c${i}`, chunks[i]);
   }
+  await setItem(baseKey, JSON.stringify({ chunks: chunks.length, checksum }));
   // Clean up any stale trailing chunks
   const all = await getAllKeys();
   const stale = all.filter((k) => {
@@ -109,13 +138,18 @@ export async function writeChunked(baseKey: string, jsonStr: string): Promise<vo
 export async function readChunked(baseKey: string): Promise<string | null> {
   const metaRaw = await getItem(baseKey);
   if (!metaRaw) return null;
-  const meta = JSON.parse(metaRaw) as { chunks?: number };
+  const meta = JSON.parse(metaRaw) as { chunks?: number; checksum?: string };
   if (typeof meta.chunks !== 'number') return metaRaw;
   let out = '';
   for (let i = 0; i < meta.chunks; i++) {
     const part = await getItem(`${baseKey}_c${i}`);
-    if (part == null) throw new Error(`Data korup: bagian ${i} dari ${baseKey} hilang.`);
+    if (part == null) {
+      throw new Error(`Data tidak lengkap: bagian ${i} dari ${baseKey} hilang.`);
+    }
     out += part;
+  }
+  if (meta.checksum && fnv1a(out) !== meta.checksum) {
+    throw new Error(`Data korup: checksum ${baseKey} tidak cocok.`);
   }
   return out;
 }
