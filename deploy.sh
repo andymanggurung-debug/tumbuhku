@@ -38,7 +38,7 @@ chown "$SERVICE_USER:$SERVICE_USER" "$ENV_FILE"
 chmod 600 "$ENV_FILE"
 
 cd "$BOT_DIR"
-npm ci --omit=dev
+npm ci
 npm run build
 
 # Set Telegram chat menu button
