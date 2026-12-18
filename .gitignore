@@ -1,0 +1,8 @@
+node_modules
+dist
+.cache
+*.local
+.env
+bot/.env
+bot/node_modules
+bot/dist

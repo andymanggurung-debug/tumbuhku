@@ -1,0 +1,152 @@
+import type { MeasurePosition, Sex } from './who-lms';
+import { getTg } from './telegram';
+
+export interface ChildProfile {
+  id: string;
+  name: string;
+  sex: Sex;
+  dob: string;
+  createdAt: number;
+}
+
+export interface MeasurementEntry {
+  id: string;
+  childId: string;
+  date: string;
+  weightKg: number | null;
+  heightCm: number | null;
+  headCircCm: number | null;
+  position: MeasurePosition;
+  notes: string;
+  createdAt: number;
+}
+
+export interface ChildRecord {
+  profile: ChildProfile;
+  measurements: MeasurementEntry[];
+}
+
+const INDEX_KEY = 'tk_index';
+const CHUNK_LIMIT = 3800; // Telegram CloudStorage max value size is 4096 bytes
+const LOCAL_PREFIX = 'tumbuhku_';
+
+export interface CloudStorageLike {
+  setItem: (key: string, value: string, cb: (err: string | null, ok?: boolean) => void) => void;
+  getItem: (key: string, cb: (err: string | null, val?: string) => void) => void;
+  removeItems: (keys: string[], cb: (err: string | null, ok?: boolean) => void) => void;
+  getKeys: (cb: (err: string | null, keys?: string[]) => void) => void;
+}
+
+function getCloud(): CloudStorageLike | null {
+  return getTg()?.CloudStorage ?? null;
+}
+
+function cloudCall<T>(fn: (cb: (err: string | null, res?: T) => void) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    fn((err, res) => {
+      if (err) reject(new Error(`Telegram CloudStorage error: ${err}`));
+      else resolve(res as T);
+    });
+  });
+}
+
+async function getItem(key: string): Promise<string | null> {
+  const cloud = getCloud();
+  if (!cloud) return localStorage.getItem(LOCAL_PREFIX + key);
+  const val = await cloudCall<string>((cb) => cloud.getItem(key, cb));
+  return val || null;
+}
+
+async function setItem(key: string, value: string): Promise<void> {
+  const cloud = getCloud();
+  if (!cloud) {
+    localStorage.setItem(LOCAL_PREFIX + key, value);
+    return;
+  }
+  await cloudCall<boolean>((cb) => cloud.setItem(key, value, cb));
+}
+
+async function getAllKeys(): Promise<string[]> {
+  const cloud = getCloud();
+  if (!cloud) {
+    return Object.keys(localStorage)
+      .filter((k) => k.startsWith(LOCAL_PREFIX))
+      .map((k) => k.slice(LOCAL_PREFIX.length));
+  }
+  return cloudCall<string[]>((cb) => cloud.getKeys(cb));
+}
+
+async function removeKeys(keys: string[]): Promise<void> {
+  if (!keys.length) return;
+  const cloud = getCloud();
+  if (!cloud) {
+    for (const k of keys) localStorage.removeItem(LOCAL_PREFIX + k);
+    return;
+  }
+  await cloudCall<boolean>((cb) => cloud.removeItems(keys, cb));
+}
+
+export async function writeChunked(baseKey: string, jsonStr: string): Promise<void> {
+  const chunks: string[] = [];
+  for (let i = 0; i < jsonStr.length; i += CHUNK_LIMIT) {
+    chunks.push(jsonStr.slice(i, i + CHUNK_LIMIT));
+  }
+  if (chunks.length === 0) chunks.push('');
+  await setItem(baseKey, JSON.stringify({ chunks: chunks.length }));
+  for (let i = 0; i < chunks.length; i++) {
+    await setItem(`${baseKey}_c${i}`, chunks[i]);
+  }
+  // Clean up any stale trailing chunks
+  const all = await getAllKeys();
+  const stale = all.filter((k) => {
+    if (!k.startsWith(`${baseKey}_c`)) return false;
+    const idx = Number(k.slice(`${baseKey}_c`.length));
+    return Number.isInteger(idx) && idx >= chunks.length;
+  });
+  await removeKeys(stale);
+}
+
+export async function readChunked(baseKey: string): Promise<string | null> {
+  const metaRaw = await getItem(baseKey);
+  if (!metaRaw) return null;
+  const meta = JSON.parse(metaRaw) as { chunks?: number };
+  if (typeof meta.chunks !== 'number') return metaRaw;
+  let out = '';
+  for (let i = 0; i < meta.chunks; i++) {
+    const part = await getItem(`${baseKey}_c${i}`);
+    if (part == null) throw new Error(`Data korup: bagian ${i} dari ${baseKey} hilang.`);
+    out += part;
+  }
+  return out;
+}
+
+export async function loadAllRecords(): Promise<ChildRecord[]> {
+  const idxRaw = await getItem(INDEX_KEY);
+  if (!idxRaw) return [];
+  const ids = JSON.parse(idxRaw) as string[];
+  const records: ChildRecord[] = [];
+  for (const id of ids) {
+    const raw = await readChunked(`tk_child_${id}`);
+    if (raw) records.push(JSON.parse(raw) as ChildRecord);
+  }
+  return records.sort((a, b) => a.profile.createdAt - b.profile.createdAt);
+}
+
+export async function saveChildRecord(record: ChildRecord): Promise<void> {
+  const idxRaw = await getItem(INDEX_KEY);
+  const ids: string[] = idxRaw ? JSON.parse(idxRaw) : [];
+  if (!ids.includes(record.profile.id)) {
+    ids.push(record.profile.id);
+    await setItem(INDEX_KEY, JSON.stringify(ids));
+  }
+  await writeChunked(`tk_child_${record.profile.id}`, JSON.stringify(record));
+}
+
+export async function deleteChildRecord(childId: string): Promise<void> {
+  const idxRaw = await getItem(INDEX_KEY);
+  const ids: string[] = idxRaw ? JSON.parse(idxRaw) : [];
+  await setItem(INDEX_KEY, JSON.stringify(ids.filter((id) => id !== childId)));
+  const all = await getAllKeys();
+  const toRemove = all.filter((k) => k === `tk_child_${childId}` || k.startsWith(`tk_child_${childId}_c`));
+  await removeKeys(toRemove);
+}
