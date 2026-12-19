@@ -213,6 +213,22 @@ try {
     if (!bbuComma || !lkuComma) throw new Error(`[${tz}] Comma decimal test failed to parse z-scores`);
     console.log(`PASS [${tz}] Comma decimal ("12,5" -> BB/U ${bbuComma}, "49,3" -> LK/U ${lkuComma})`);
 
+    // Invalid ("abc", "-1") rejected; implausible ("3200" g) requires confirmation modal
+    await clickBtn('+ Ukur');
+    await page.type('input[placeholder="cth: 8.5"]', 'abc');
+    await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes('bukan angka desimal yang valid'));
+
+    await page.$eval('input[placeholder="cth: 8.5"]', (el) => { el.value = ''; });
+    await page.type('input[placeholder="cth: 8.5"]', '3200');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('.modal');
+    const modalText = await page.$eval('.modal', (el) => el.innerText);
+    if (!modalText.includes('Konfirmasi Nilai Ekstrem')) {
+      throw new Error(`[${tz}] Expected plausibility confirmation modal for weight 3200`);
+    }
+    console.log(`PASS [${tz}] Invalid & implausible ("abc" rejected, "3200" requires modal)`);
+
     await page.close();
   }
 } finally {

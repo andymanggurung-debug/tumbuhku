@@ -179,3 +179,35 @@ describe('parseDecimalInput (comma & dot support)', () => {
     expect(parseDecimalInput('-5').ok).toBe(false);
   });
 });
+
+describe('grams/mm typo & invalid input handling', () => {
+  it('parses 3200, 12500, 3,2, 12,5, 0, 490 and rejects -1, abc', () => {
+    expect(parseDecimalInput('3200')).toEqual({ ok: true, value: 3200 });
+    expect(parseDecimalInput('12500')).toEqual({ ok: true, value: 12500 });
+    expect(parseDecimalInput('3,2')).toEqual({ ok: true, value: 3.2 });
+    expect(parseDecimalInput('12,5')).toEqual({ ok: true, value: 12.5 });
+    expect(parseDecimalInput('0')).toEqual({ ok: true, value: 0 });
+    expect(parseDecimalInput('490')).toEqual({ ok: true, value: 490 });
+    expect(parseDecimalInput('').ok).toBe(true);
+    expect(parseDecimalInput('-1').ok).toBe(false);
+    expect(parseDecimalInput('abc').ok).toBe(false);
+  });
+
+  it('flags 3200 kg, 12500 kg, 490 cm length, and 490 cm HC as implausible', () => {
+    const w1 = analyzeMeasurement({ sex: 'M', dob: '2024-01-01', date: '2024-06-01', weightKg: 3200, position: 'lying' });
+    expect(w1.results.BBU.flagged).toBe(true);
+    expect(w1.plausibilityWarnings.length).toBeGreaterThan(0);
+
+    const w2 = analyzeMeasurement({ sex: 'F', dob: '2024-01-01', date: '2024-06-01', weightKg: 12500, position: 'lying' });
+    expect(w2.results.BBU.flagged).toBe(true);
+    expect(w2.plausibilityWarnings.length).toBeGreaterThan(0);
+
+    const h1 = analyzeMeasurement({ sex: 'M', dob: '2024-01-01', date: '2024-06-01', heightCm: 490, position: 'lying' });
+    expect(h1.results.PBTBU.flagged).toBe(true);
+    expect(h1.plausibilityWarnings.length).toBeGreaterThan(0);
+
+    const hc1 = analyzeMeasurement({ sex: 'F', dob: '2024-01-01', date: '2024-06-01', headCircCm: 490, position: 'lying' });
+    expect(hc1.results.LKU.flagged).toBe(true);
+    expect(hc1.plausibilityWarnings.length).toBeGreaterThan(0);
+  });
+});
