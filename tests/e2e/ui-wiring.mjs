@@ -114,8 +114,14 @@ try {
       await page.click('button[type="submit"]');
 
       await new Promise((r) => setTimeout(r, 200));
-      const modalBtn = await page.$('.modal button.btn-primary');
-      if (modalBtn) await modalBtn.click();
+      const modalBtns = await page.$$('.modal button');
+      for (const mb of modalBtns) {
+        const mt = await page.evaluate((el) => el.textContent, mb);
+        if (mt?.includes('Tidak, simpan apa adanya')) {
+          await mb.click();
+          break;
+        }
+      }
 
       await page.waitForFunction(() => document.body.innerText.includes('BB/U'));
       const text = await page.evaluate(() => document.body.innerText);
