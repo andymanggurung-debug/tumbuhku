@@ -153,3 +153,16 @@ describe('BB/U and TB/U label hygiene', () => {
     }
   });
 });
+
+describe('ageInDays edge cases (date-only UTC arithmetic)', () => {
+  it('handles leap day, end-of-month, 729/730/731 boundary, and rejects measureDate < DOB', () => {
+    expect(ageInDays('2024-02-29', '2025-02-28')).toBe(365);
+    expect(ageInDays('2024-02-29', '2025-03-01')).toBe(366);
+    expect(ageInDays('2024-01-31', '2024-02-29')).toBe(29);
+    expect(ageInDays('2023-01-31', '2023-02-28')).toBe(28);
+    expect(ageInDays('2020-01-01', '2021-12-30')).toBe(729);
+    expect(ageInDays('2020-01-01', '2021-12-31')).toBe(730);
+    expect(ageInDays('2020-01-01', '2022-01-01')).toBe(731);
+    expect(() => ageInDays('2024-05-10', '2024-05-09')).toThrow();
+  });
+});

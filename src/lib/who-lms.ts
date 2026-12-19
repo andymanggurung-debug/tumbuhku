@@ -69,6 +69,9 @@ export function ageInDays(dobISO: string, measureDateISO: string): number {
   const [y2, m2, d2] = measureDateISO.split('-').map(Number);
   const t1 = Date.UTC(y1, m1 - 1, d1);
   const t2 = Date.UTC(y2, m2 - 1, d2);
+  if (t2 < t1) {
+    throw new Error(`Tanggal ukur (${measureDateISO}) lebih awal dari tanggal lahir (${dobISO}).`);
+  }
   return Math.floor((t2 - t1) / 86400000);
 }
 
