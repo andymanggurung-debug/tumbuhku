@@ -199,7 +199,9 @@ export function App() {
   };
 
   const handleDeleteChild = async (id: string) => {
-    if (!confirm('Hapus profil anak ini beserta semua catatannya?')) return;
+    const child = children.find((c) => c.id === id);
+    const nama = child?.name || 'anak ini';
+    if (!confirm(`Hapus data ${nama}? Tidak bisa dibatalkan. Ekspor dulu?`)) return;
     try {
       await deleteChildRecord(id);
       if (selectedChildId === id) setSelectedChildId(null);

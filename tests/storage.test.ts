@@ -196,4 +196,12 @@ describe('storage (Telegram CloudStorage + chunking + errors)', () => {
     ) => cb('REMOVE_FAILED');
     await expect(deleteChildRecord('c_del')).rejects.toThrow(/REMOVE_FAILED/);
   });
+
+  it('skips and cleans index entries pointing to missing data or orphaned chunks', async () => {
+    cloudMap.set('tk_index', JSON.stringify(['missing_id']));
+    cloudMap.set('tk_child_missing_id_c0', '{"orphan":true}');
+    const loaded = await loadAllRecords();
+    expect(loaded).toEqual([]);
+    expect(JSON.parse(cloudMap.get('tk_index') || '[]')).toEqual([]);
+  });
 });

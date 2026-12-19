@@ -141,6 +141,47 @@ try {
       check('LK/U', 'LKU', c.zhc);
       console.log(`PASS [${tz}] Case #${idx + 1} (${c.sex} ${c.age_days}d)`);
     }
+
+    // Position-bug regression tests: (a) pos first -> date changed, (b) date first -> pos chosen, (c) edit keeps saved pos
+    await page.goto(URL, { waitUntil: 'networkidle2' });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'networkidle2' });
+    await clickBtn('+ Tambah Anak');
+    await page.type('input[placeholder="Contoh: Budi"]', 'PosTest');
+    await page.evaluate(() => {
+      const inp = document.querySelector('input[type="date"]');
+      inp.value = '2024-01-01';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('h2');
+
+    // (a) Choose position 'standing' first, then change date to <24m (2024-06-01)
+    await clickBtn('+ Ukur');
+    await page.select('select', 'standing');
+    await page.evaluate(() => {
+      const inp = document.querySelector('input[type="date"]');
+      inp.value = '2024-06-01';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    const posA = await page.$eval('select', (el) => el.value);
+    if (posA !== 'standing') throw new Error(`[${tz}] Reg (a): expected standing, got ${posA}`);
+
+    // (b) Date first, then position 'standing'
+    await page.type('input[placeholder="cth: 8.5"]', '7.5');
+    await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes('BB/U'));
+
+    // (c) Open existing measurement -> keeps 'standing' and shows '(pilihan manual)'
+    await clickBtn('Edit');
+    const posC = await page.$eval('select', (el) => el.value);
+    const bodyC = await page.evaluate(() => document.body.innerText);
+    if (posC !== 'standing' || !bodyC.includes('(pilihan manual)')) {
+      throw new Error(`[${tz}] Reg (c): expected standing + (pilihan manual), got ${posC}`);
+    }
+    console.log(`PASS [${tz}] Position regression (a, b, c)`);
+
     await page.close();
   }
 } finally {

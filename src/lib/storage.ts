@@ -159,9 +159,16 @@ export async function loadAllRecords(): Promise<ChildRecord[]> {
   if (!idxRaw) return [];
   const ids = JSON.parse(idxRaw) as string[];
   const records: ChildRecord[] = [];
+  const validIds: string[] = [];
   for (const id of ids) {
     const raw = await readChunked(`tk_child_${id}`);
-    if (raw) records.push(JSON.parse(raw) as ChildRecord);
+    if (raw) {
+      records.push(JSON.parse(raw) as ChildRecord);
+      validIds.push(id);
+    }
+  }
+  if (validIds.length !== ids.length) {
+    await setItem(INDEX_KEY, JSON.stringify(validIds));
   }
   return records.sort((a, b) => a.profile.createdAt - b.profile.createdAt);
 }
@@ -177,10 +184,11 @@ export async function saveChildRecord(record: ChildRecord): Promise<void> {
 }
 
 export async function deleteChildRecord(childId: string): Promise<void> {
-  const idxRaw = await getItem(INDEX_KEY);
-  const ids: string[] = idxRaw ? JSON.parse(idxRaw) : [];
-  await setItem(INDEX_KEY, JSON.stringify(ids.filter((id) => id !== childId)));
+  // Remove data keys first, then remove from index only after data keys are gone
   const all = await getAllKeys();
   const toRemove = all.filter((k) => k === `tk_child_${childId}` || k.startsWith(`tk_child_${childId}_c`));
   await removeKeys(toRemove);
+  const idxRaw = await getItem(INDEX_KEY);
+  const ids: string[] = idxRaw ? JSON.parse(idxRaw) : [];
+  await setItem(INDEX_KEY, JSON.stringify(ids.filter((id) => id !== childId)));
 }
