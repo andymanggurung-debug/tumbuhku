@@ -20,6 +20,9 @@ import { computeVelocity } from './lib/velocity';
 import { buildCSV, downloadTextFile } from './lib/export';
 import { GrowthChart } from './components/GrowthChart';
 
+declare const __APP_VERSION__: string;
+declare const __GIT_SHA__: string;
+
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 function IndicatorBadge({ res }: { res: IndicatorResult }) {
@@ -70,6 +73,7 @@ export function App() {
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [tab, setTab] = useState<'hasil' | 'grafik' | 'kecepatan'>('hasil');
   const [showIMT, setShowIMT] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   const [showChildForm, setShowChildForm] = useState(false);
   const [cName, setCName] = useState('');
@@ -324,16 +328,25 @@ export function App() {
           )}
           <h1>TumbuhKu</h1>
         </div>
-        {!tg && (
+        <div class="row gap-xs">
           <button
             type="button"
             class="btn-secondary"
-            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            aria-label="Ubah tema"
+            onClick={() => setShowAbout(true)}
           >
-            {theme === 'light' ? '🌙' : '☀️'}
+            Tentang
           </button>
-        )}
+          {!tg && (
+            <button
+              type="button"
+              class="btn-secondary"
+              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+              aria-label="Ubah tema"
+            >
+              {theme === 'light' ? '🌙' : '☀️'}
+            </button>
+          )}
+        </div>
       </header>
 
       {!tg && (
@@ -766,6 +779,34 @@ export function App() {
                 Periksa Kembali
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showAbout && (
+        <div class="modal-backdrop" onClick={() => setShowAbout(false)}>
+          <div class="modal" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Tentang TumbuhKu</h3>
+            <p style={{ fontSize: '0.85rem' }}>
+              <strong>Versi:</strong> {__APP_VERSION__} (<code>{__GIT_SHA__}</code>)
+            </p>
+            <ul style={{ fontSize: '0.82rem', paddingLeft: '1.2rem' }}>
+              <li>
+                <strong>Data Referensi:</strong> WHO Child Growth Standards (tabel LMS resmi WHO, hak cipta WHO).
+              </li>
+              <li>
+                <strong>Validasi:</strong> Paket R resmi WHO <code>anthro</code> (toleransi 0.01 SD).
+              </li>
+              <li>
+                <strong>Klasifikasi:</strong> Permenkes RI No. 2 Tahun 2020 tentang Standar Antropometri Anak (0–60 bulan).
+              </li>
+            </ul>
+            <p class="disclaimer" style={{ margin: '0.5rem 0' }}>
+              Alat bantu skrining, bukan diagnosis medis. Konsultasikan hasil dengan tenaga kesehatan.
+            </p>
+            <button type="button" class="btn-primary" onClick={() => setShowAbout(false)}>
+              Tutup
+            </button>
           </div>
         </div>
       )}

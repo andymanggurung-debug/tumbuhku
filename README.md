@@ -38,3 +38,10 @@ npm install
 npm test
 npm run build
 ```
+
+## Tentang & Atribusi
+- **Versi**: `0.1.0`
+- **Data Referensi**: [WHO Child Growth Standards](https://www.who.int/tools/child-growth-standards/standards) (hak cipta WHO, digunakan untuk skrining kesehatan non-komersial).
+- **Validasi**: Paket R resmi WHO `anthro` (`scripts/validate/generate_golden.R`, toleransi `0.01` SD).
+- **Klasifikasi Status Gizi**: Peraturan Menteri Kesehatan RI Nomor 2 Tahun 2020 tentang Standar Antropometri Anak (0–60 bulan).
+- **Disclaimer**: Alat bantu skrining, bukan diagnosis medis.

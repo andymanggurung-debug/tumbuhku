@@ -27,7 +27,9 @@ bot.command('start', async (ctx) => {
 bot.command('privasi', async (ctx) => {
   await ctx.reply(
     'Privasi & Data TumbuhKu:\n' +
-      '• Seluruh data anak disimpan di akun Telegram Anda sendiri (Telegram CloudStorage), BUKAN di server kami.\n' +
+      '• Data pengukuran anak disimpan di akun Telegram Anda sendiri (Telegram CloudStorage), BUKAN di server kami.\n' +
+      '• Mini App TumbuhKu bersifat statis dan di-host di GitHub Pages.\n' +
+      '• Bot hanya menerima update standar Telegram (seperti /start, /privasi, /bantuan) dan TIDAK menyimpan maupun mencatat (log) isi pesan, ID pengguna, username, atau nomor telepon.\n' +
       '• Aplikasi ini adalah alat bantu skrining, bukan diagnosis medis. Konsultasikan hasil dengan tenaga kesehatan.\n' +
       '• Ekspor & Hapus: Gunakan tombol "Ekspor JSON" / "CSV" di dalam Mini App untuk mencadangkan data, atau tombol "Hapus" pada profil anak untuk menghapus data dari CloudStorage.'
   );
