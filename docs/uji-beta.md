@@ -2,6 +2,8 @@
 
 Terima kasih sudah ikut menguji **TumbuhKu** (status: **BETA — hasil belum divalidasi penuh oleh tenaga medis**).
 
+> **Privasi Data Anda:** Data pengukuran yang Anda masukkan tersimpan di akun Telegram Anda sendiri (`Telegram CloudStorage`), bukan di server kami. Saat mengirim screenshot atau laporan feedback, **wajib gunakan nama samaran (pseudonim) dan tanggal lahir yang digeser, atau potong (crop) nama & tanggal lahir**—jangan pernah mengirim data identitas asli anak.
+
 ## 1. Cara Membuka Aplikasi
 1. Buka Telegram di HP Anda, cari bot **TumbuhKu** lalu kirim `/start`.
 2. Ketuk tombol **Buka TumbuhKu** (atau tombol menu di pojok kiri bawah).
@@ -34,5 +36,5 @@ Versi / SHA App     : (lihat di menu Tentang)
 Langkah yang dicoba :
 Hasil yang diharapkan:
 Hasil yang terjadi  :
-Screenshot terlampir: (Ya / Tidak)
+Screenshot terlampir: (Ya / Tidak — pastikan nama & tanggal lahir asli sudah disamarkan/di-crop)
 ```
