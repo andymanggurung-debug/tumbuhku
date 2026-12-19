@@ -120,3 +120,27 @@ describe('analyzeMeasurement integration', () => {
     expect(out.plausibilityWarnings.length).toBeGreaterThan(0);
   });
 });
+
+describe('Permenkes 2/2020 exact boundary values (-3, -2, +1, +2, +3 SD)', () => {
+  it('classifies exact boundaries', () => {
+    expect(classifyBBU(-3).label).toBe('Berat badan kurang');
+    expect(classifyBBU(-2).label).toBe('Berat badan normal');
+    expect(classifyBBU(1).label).toBe('Berat badan normal');
+
+    expect(classifyPBTBU(-3).label).toBe('Pendek');
+    expect(classifyPBTBU(-2).label).toBe('Normal');
+    expect(classifyPBTBU(3).label).toBe('Normal');
+
+    expect(classifyBBPBTB(-3).label).toBe('Gizi kurang');
+    expect(classifyBBPBTB(-2).label).toBe('Gizi baik');
+    expect(classifyBBPBTB(1).label).toBe('Gizi baik');
+    expect(classifyBBPBTB(2).label).toBe('Berisiko gizi lebih');
+    expect(classifyBBPBTB(3).label).toBe('Gizi lebih');
+
+    expect(classifyIMTU(-3).label).toBe('Gizi kurang');
+    expect(classifyIMTU(-2).label).toBe('Gizi baik');
+    expect(classifyIMTU(1).label).toBe('Gizi baik');
+    expect(classifyIMTU(2).label).toBe('Berisiko gizi lebih');
+    expect(classifyIMTU(3).label).toBe('Gizi lebih');
+  });
+});
