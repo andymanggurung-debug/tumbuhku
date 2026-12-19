@@ -144,3 +144,12 @@ describe('Permenkes 2/2020 exact boundary values (-3, -2, +1, +2, +3 SD)', () =>
     expect(classifyIMTU(3).label).toBe('Gizi lebih');
   });
 });
+
+describe('BB/U and TB/U label hygiene', () => {
+  it('never contains the word "gizi" in BB/U or PB/U-TB/U labels', () => {
+    for (let z = -5; z <= 5; z += 0.5) {
+      expect(classifyBBU(z).label.toLowerCase()).not.toContain('gizi');
+      expect(classifyPBTBU(z).label.toLowerCase()).not.toContain('gizi');
+    }
+  });
+});

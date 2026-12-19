@@ -44,6 +44,11 @@ function IndicatorBadge({ res }: { res: IndicatorResult }) {
         <span class="muted" style={{ fontSize: '0.78rem' }}>
           (P{res.percentile?.toFixed(1)})
         </span>
+        {res.indicator === 'BBU' && (
+          <div class="muted" style={{ fontSize: '0.72rem' }}>
+            Status gizi buruk/kurang ditegakkan dengan BB/PB atau BB/TB; BB/U rendah perlu dikonfirmasi dengan indeks tersebut.
+          </div>
+        )}
         {res.indicator === 'LKU' && (
           <div class="muted" style={{ fontSize: '0.72rem' }}>
             Konvensi WHO (bukan Permenkes 2020)

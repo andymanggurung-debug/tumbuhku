@@ -209,6 +209,8 @@ export function analyzeMeasurement(input: {
 
   const warnings: string[] = [];
 
+  const ageInRange = ageDays >= 0 && ageDays <= 1855;
+
   // 1. BB/U
   let BBU: IndicatorResult = {
     indicator: 'BBU',
@@ -220,7 +222,7 @@ export function analyzeMeasurement(input: {
     flagged: false,
   };
   if (input.weightKg != null && input.weightKg > 0) {
-    const lms = lookupLMS(TABLES.wfa[input.sex], ageDays);
+    const lms = ageInRange ? lookupLMS(TABLES.wfa[input.sex], ageDays) : null;
     if (!lms) {
       BBU.outOfRange = true;
     } else {
@@ -251,7 +253,7 @@ export function analyzeMeasurement(input: {
     flagged: false,
   };
   if (adjustedHeightCm != null) {
-    const lms = lookupLMS(TABLES.lhfa[input.sex], ageDays);
+    const lms = ageInRange ? lookupLMS(TABLES.lhfa[input.sex], ageDays) : null;
     if (!lms) {
       PBTBU.outOfRange = true;
     } else {
@@ -283,7 +285,7 @@ export function analyzeMeasurement(input: {
   };
   if (input.weightKg != null && input.weightKg > 0 && adjustedHeightCm != null) {
     const table = isUnder24m ? TABLES.wfl[input.sex] : TABLES.wfh[input.sex];
-    const lms = lookupLMS(table, adjustedHeightCm);
+    const lms = ageInRange ? lookupLMS(table, adjustedHeightCm) : null;
     if (!lms) {
       BBPBTB.outOfRange = true;
     } else {
@@ -313,7 +315,7 @@ export function analyzeMeasurement(input: {
     flagged: false,
   };
   if (input.headCircCm != null && input.headCircCm > 0) {
-    const lms = lookupLMS(TABLES.hcfa[input.sex], ageDays);
+    const lms = ageInRange ? lookupLMS(TABLES.hcfa[input.sex], ageDays) : null;
     if (!lms) {
       LKU.outOfRange = true;
     } else {
@@ -343,7 +345,7 @@ export function analyzeMeasurement(input: {
     flagged: false,
   };
   if (bmi != null) {
-    const lms = lookupLMS(TABLES.bfa[input.sex], ageDays);
+    const lms = ageInRange ? lookupLMS(TABLES.bfa[input.sex], ageDays) : null;
     if (!lms) {
       IMTU.outOfRange = true;
     } else {

@@ -56,6 +56,9 @@ for (s in c("M", "F")) {
 # 3. Lying/standing adjustment cases (<24m measured standing 'h', >=24m measured lying 'l')
 for (s in c("M", "F")) {
   results <- add_case(results, s, 365,  9.5,  75.0, "h", 46.0)
+  results <- add_case(results, s, 729, 11.2,  84.0, "h", 47.5)
+  results <- add_case(results, s, 730, 11.3,  84.5, "h", 47.6)
+  results <- add_case(results, s, 731, 11.4,  85.0, "l", 47.7)
   results <- add_case(results, s, 1095, 14.0, 95.0, "l", 49.5)
 }
 
