@@ -106,6 +106,7 @@ try {
         inp.value = val;
         inp.dispatchEvent(new Event('input', { bubbles: true }));
       }, mDate);
+      await new Promise((r) => setTimeout(r, 50));
       await page.select('select', c.measure === 'l' ? 'lying' : 'standing');
       await page.type('input[placeholder="cth: 8.5"]', String(c.weight));
       await page.type('input[placeholder="cth: 72.4"]', String(c.lenhei));
