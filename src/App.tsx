@@ -19,6 +19,7 @@ import {
 import { computeVelocity } from './lib/velocity';
 import { buildCSV, downloadTextFile } from './lib/export';
 import { GrowthChart } from './components/GrowthChart';
+import { parseDecimalInput } from './lib/parse-decimal';
 
 declare const __APP_VERSION__: string;
 declare const __GIT_SHA__: string;
@@ -247,13 +248,22 @@ export function App() {
 
   const submitMeasurement = async () => {
     if (!selectedChild) return;
+    setStorageError(null);
+
+    const wParsed = parseDecimalInput(mWeight, 'Berat Badan');
+    if (!wParsed.ok) { setStorageError(wParsed.error); return; }
+    const hParsed = parseDecimalInput(mHeight, 'Panjang / Tinggi');
+    if (!hParsed.ok) { setStorageError(hParsed.error); return; }
+    const hcParsed = parseDecimalInput(mHead, 'Lingkar Kepala');
+    if (!hcParsed.ok) { setStorageError(hcParsed.error); return; }
+
     const entry: MeasurementEntry = {
       id: editingId || crypto.randomUUID(),
       childId: selectedChild.id,
       date: mDate,
-      weightKg: mWeight ? parseFloat(mWeight) : null,
-      heightCm: mHeight ? parseFloat(mHeight) : null,
-      headCircCm: mHead ? parseFloat(mHead) : null,
+      weightKg: wParsed.value,
+      heightCm: hParsed.value,
+      headCircCm: hcParsed.value,
       position: mPos,
       notes: mNotes.trim(),
       createdAt: Date.now(),
@@ -572,9 +582,7 @@ export function App() {
                 <div class="field">
                   <label>Berat Badan (kg)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
                     inputMode="decimal"
                     placeholder="cth: 8.5"
                     value={mWeight}
@@ -584,9 +592,7 @@ export function App() {
                 <div class="field">
                   <label>Panjang / Tinggi (cm)</label>
                   <input
-                    type="number"
-                    step="0.1"
-                    min="0"
+                    type="text"
                     inputMode="decimal"
                     placeholder="cth: 72.4"
                     value={mHeight}
@@ -598,9 +604,7 @@ export function App() {
                 <div class="field">
                   <label>Lingkar Kepala (cm)</label>
                   <input
-                    type="number"
-                    step="0.1"
-                    min="0"
+                    type="text"
                     inputMode="decimal"
                     placeholder="cth: 44.0"
                     value={mHead}

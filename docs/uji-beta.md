@@ -1,6 +1,6 @@
 # Panduan Uji Beta — TumbuhKu (`v0.1.0-beta`)
 
-Terima kasih sudah ikut menguji **TumbuhKu** (status: **BETA — hasil belum divalidasi penuh oleh tenaga medis**).
+> **Penting:** Selama beta, jangan jadikan hasil ini dasar keputusan kesehatan anak. Konsultasikan dengan tenaga kesehatan.
 
 > **Privasi Data Anda:** Data pengukuran yang Anda masukkan tersimpan di akun Telegram Anda sendiri (`Telegram CloudStorage`), bukan di server kami. Saat mengirim screenshot atau laporan feedback, **wajib gunakan nama samaran (pseudonim) dan tanggal lahir yang digeser, atau potong (crop) nama & tanggal lahir**—jangan pernah mengirim data identitas asli anak.
 
@@ -10,25 +10,27 @@ Terima kasih sudah ikut menguji **TumbuhKu** (status: **BETA — hasil belum div
 3. Pastikan banner **BETA** tampil di bagian atas.
 
 ## 2. Skenario yang Perlu Dicoba
-1. **Tambah Profil Anak**: masukkan nama, jenis kelamin, dan tanggal lahir (0–60 bulan).
-2. **Catat Pengukuran**: masukkan berat badan (kg), panjang/tinggi badan (cm), dan lingkar kepala (cm). Coba ubah posisi ukur (*Telentang* vs *Berdiri*) dan perhatikan penyesuaian `±0.7 cm` bila berbeda dari standar usia.
-3. **Grafik & Kecepatan Tumbuh**: buka tab **Grafik WHO** (coba ganti SD ↔ Persentil) dan **Kecepatan Tumbuh**.
-4. **Ekspor & Hapus**: coba **Ekspor JSON** / **CSV**, lalu coba hapus profil anak dan pastikan konfirmasi muncul.
-5. **Layar Tentang**: ketuk **Tentang** di pojok kanan atas dan catat versi + commit SHA yang tampil.
+1. **Tambah Profil Anak**: masukkan nama (coba juga nama dengan emoji & aksen, misal `👶🏻 Åsa-Élodie`), jenis kelamin, dan tanggal lahir (0–60 bulan). Coba tambah **2 anak atau lebih** dalam satu akun.
+2. **Catat Pengukuran & Desimal Koma**: masukkan berat badan (kg), panjang/tinggi badan (cm), dan lingkar kepala (cm) menggunakan **koma** (contoh: `12,5` dan `49,3`). Coba ubah posisi ukur (*Telentang* vs *Berdiri*) dan perhatikan penyesuaian `±0.7 cm` bila berbeda dari standar usia.
+3. **Nilai di Luar Rentang**: coba panjang `130 cm` atau usia `> 60 bulan` dan pastikan peringatan tampil.
+4. **Grafik & Kecepatan Tumbuh**: buka tab **Grafik WHO** (coba ganti SD ↔ Persentil) dan **Kecepatan Tumbuh**.
+5. **Ekspor & Hapus**: coba **Ekspor JSON** / **CSV**, lalu coba hapus profil anak dan pastikan konfirmasi muncul.
+6. **Sinkronisasi & Tutup Ulang**: tutup Telegram sepenuhnya lalu buka kembali; buka juga di perangkat kedua atau **Telegram Desktop** untuk memastikan data tersinkronisasi.
+7. **Layar Tentang**: ketuk **Tentang** di pojok kanan atas dan catat versi + commit SHA yang tampil.
 
 ## 3. Cross-Check Hasil
-Pilih 1 pengukuran, lalu bandingkan z-score `BB/U`, `PB/U` atau `TB/U`, `BB/PB` atau `BB/TB`, dan `LK/U` dengan **WHO Anthro** / **AnthroCharts**. Perbedaan wajar maksimal `±0.01 SD`.
+Pilih 1 pengukuran (atau gunakan [Kartu Kasus Uji](./kartu-kasus-uji.md)), lalu bandingkan z-score dengan **WHO Anthro** / **AnthroCharts**.
+- Gunakan **standar WHO** (bukan CDC) dan **posisi ukur yang sama**.
+- Perbedaan hingga sekitar **0,05 SD** antar alat merupakan pembulatan normal; laporkan jika selisih **> 0,05 SD** atau kategori status berbeda.
+- Jika alat pembanding tidak menampilkan z-score, bandingkan persentil atau kategori statusnya.
 
-## 4. Yang Perlu Di-screenshot
-- Halaman hasil pengukuran (terlihat z-score, persentil, dan chip status).
-- Tab **Grafik WHO**.
-- Modal **Tentang** (terlihat versi & commit SHA).
+## 4. Saluran Feedback (Privat)
+Kirim laporan feedback dan screenshot **secara privat ke pemilik proyek melalui chat Telegram**: `[@GANTI_DENGAN_USERNAME_TELEGRAM_ANDA]`.
+**Jangan** gunakan GitHub Issues publik untuk mengirim screenshot atau data pengukuran.
 
 ---
 
 ## Template Laporan Feedback
-Salin dan isi template berikut saat mengirim laporan:
-
 ```text
 Perangkat & OS      : (contoh: Samsung A54, Android 14)
 Versi Telegram      : (contoh: Telegram Android 11.x)

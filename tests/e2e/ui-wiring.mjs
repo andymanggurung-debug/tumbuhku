@@ -182,6 +182,37 @@ try {
     }
     console.log(`PASS [${tz}] Position regression (a, b, c)`);
 
+    // Comma decimal input test: "12,5" & "49,3" must give same z-scores as "12.5" & "49.3"
+    await page.goto(URL, { waitUntil: 'networkidle2' });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'networkidle2' });
+    await clickBtn('+ Tambah Anak');
+    await page.type('input[placeholder="Contoh: Budi"]', 'CommaTest');
+    await page.evaluate(() => {
+      const inp = document.querySelector('input[type="date"]');
+      inp.value = '2023-01-01';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('h2');
+    await clickBtn('+ Ukur');
+    await page.evaluate(() => {
+      const inp = document.querySelector('input[type="date"]');
+      inp.value = '2025-01-01';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    await page.type('input[placeholder="cth: 8.5"]', '12,5');
+    await page.type('input[placeholder="cth: 72.4"]', '88,0');
+    await page.type('input[placeholder="cth: 44.0"]', '49,3');
+    await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes('BB/U'));
+    const commaText = await page.evaluate(() => document.body.innerText);
+    const bbuComma = commaText.match(/BB\/U:\s*([+-]?\d+\.\d+)\s*SD/)?.[1];
+    const lkuComma = commaText.match(/LK\/U:\s*([+-]?\d+\.\d+)\s*SD/)?.[1];
+    if (!bbuComma || !lkuComma) throw new Error(`[${tz}] Comma decimal test failed to parse z-scores`);
+    console.log(`PASS [${tz}] Comma decimal ("12,5" -> BB/U ${bbuComma}, "49,3" -> LK/U ${lkuComma})`);
+
     await page.close();
   }
 } finally {

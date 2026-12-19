@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { parseDecimalInput } from '../src/lib/parse-decimal';
 import {
   ageInDays,
   adjustLengthHeight,
@@ -164,5 +165,17 @@ describe('ageInDays edge cases (date-only UTC arithmetic)', () => {
     expect(ageInDays('2020-01-01', '2021-12-31')).toBe(730);
     expect(ageInDays('2020-01-01', '2022-01-01')).toBe(731);
     expect(() => ageInDays('2024-05-10', '2024-05-09')).toThrow();
+  });
+});
+
+describe('parseDecimalInput (comma & dot support)', () => {
+  it('accepts comma and dot, and rejects ambiguous/invalid inputs without coercing', () => {
+    expect(parseDecimalInput('12,5')).toEqual({ ok: true, value: 12.5 });
+    expect(parseDecimalInput('12.5')).toEqual({ ok: true, value: 12.5 });
+    expect(parseDecimalInput('  ')).toEqual({ ok: true, value: null });
+    expect(parseDecimalInput('1.234,5').ok).toBe(false);
+    expect(parseDecimalInput('12,3,4').ok).toBe(false);
+    expect(parseDecimalInput('abc').ok).toBe(false);
+    expect(parseDecimalInput('-5').ok).toBe(false);
   });
 });
