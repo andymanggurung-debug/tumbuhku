@@ -175,4 +175,25 @@ describe('storage (Telegram CloudStorage + chunking + errors)', () => {
       })
     ).rejects.toThrow(/QUOTA_EXCEEDED/);
   });
+
+  it('removes all CloudStorage keys on deleteChildRecord and surfaces removeItems errors', async () => {
+    const rec: ChildRecord = {
+      profile: { id: 'c_del', name: 'Del', sex: 'M', dob: '2024-01-01', createdAt: 7 },
+      measurements: [],
+    };
+    await saveChildRecord(rec);
+    expect(cloudMap.has('tk_child_c_del')).toBe(true);
+    expect(cloudMap.has('tk_child_c_del_c0')).toBe(true);
+
+    await deleteChildRecord('c_del');
+    expect(Array.from(cloudMap.keys()).some((k) => k.startsWith('tk_child_c_del'))).toBe(false);
+    expect(JSON.parse(cloudMap.get('tk_index') || '[]')).not.toContain('c_del');
+
+    await saveChildRecord(rec);
+    (globalThis as any).window.Telegram.WebApp.CloudStorage.removeItems = (
+      _keys: string[],
+      cb: (err: string | null) => void
+    ) => cb('REMOVE_FAILED');
+    await expect(deleteChildRecord('c_del')).rejects.toThrow(/REMOVE_FAILED/);
+  });
 });

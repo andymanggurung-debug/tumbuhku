@@ -87,6 +87,7 @@ export function App() {
   const [mHeight, setMHeight] = useState('');
   const [mHead, setMHead] = useState('');
   const [mPos, setMPos] = useState<MeasurePosition>('lying');
+  const [mPosTouched, setMPosTouched] = useState(false);
   const [mNotes, setMNotes] = useState('');
   const [pendingSave, setPendingSave] = useState<{
     entry: MeasurementEntry;
@@ -169,10 +170,10 @@ export function App() {
   }, [selectedChild, mDate]);
 
   useEffect(() => {
-    if (liveAgeDays != null && !editingId) {
+    if (liveAgeDays != null && !editingId && !mPosTouched) {
       setMPos(liveAgeDays < 731 ? 'lying' : 'standing');
     }
-  }, [liveAgeDays, editingId]);
+  }, [liveAgeDays, editingId, mPosTouched]);
 
   const handleAddChild = async (e: Event) => {
     e.preventDefault();
@@ -210,6 +211,7 @@ export function App() {
 
   const openNewMeasurement = () => {
     setEditingId(null);
+    setMPosTouched(false);
     setMDate(todayISO());
     setMWeight('');
     setMHeight('');
@@ -220,6 +222,7 @@ export function App() {
 
   const openEditMeasurement = (m: MeasurementEntry) => {
     setEditingId(m.id);
+    setMPosTouched(true);
     setMDate(m.date);
     setMWeight(m.weightKg != null ? String(m.weightKg) : '');
     setMHeight(m.heightCm != null ? String(m.heightCm) : '');
@@ -550,10 +553,13 @@ export function App() {
                   />
                 </div>
                 <div class="field">
-                  <label>Posisi Ukur</label>
+                  <label>Posisi Ukur {mPosTouched ? '(pilihan manual)' : '(otomatis sesuai usia)'}</label>
                   <select
                     value={mPos}
-                    onChange={(e) => setMPos((e.target as HTMLSelectElement).value as MeasurePosition)}
+                    onChange={(e) => {
+                      setMPosTouched(true);
+                      setMPos((e.target as HTMLSelectElement).value as MeasurePosition);
+                    }}
                   >
                     <option value="lying">Telentang (&lt; 24 bln)</option>
                     <option value="standing">Berdiri (≥ 24 bln)</option>
@@ -769,6 +775,9 @@ export function App() {
               {pendingSave.warnings.map((w, i) => (
                 <li key={i}>{w}</li>
               ))}
+              <li>
+                <strong>Privasi:</strong> Data disimpan di server Telegram dalam akun Telegram Anda (CloudStorage). GitHub Pages dapat mencatat IP pengunjung sesuai kebijakan GitHub. Bot tidak menyimpan atau mencatat isi pesan.
+              </li>
             </ul>
             <p style={{ fontSize: '0.85rem' }}>Apakah Anda yakin ingin tetap menyimpan?</p>
             <div class="row gap-sm">
@@ -799,6 +808,9 @@ export function App() {
               </li>
               <li>
                 <strong>Klasifikasi:</strong> Permenkes RI No. 2 Tahun 2020 tentang Standar Antropometri Anak (0–60 bulan).
+              </li>
+              <li>
+                <strong>Privasi:</strong> Data disimpan di server Telegram dalam akun Telegram Anda (CloudStorage). GitHub Pages dapat mencatat IP pengunjung sesuai kebijakan GitHub. Bot tidak menyimpan atau mencatat isi pesan.
               </li>
             </ul>
             <p class="disclaimer" style={{ margin: '0.5rem 0' }}>
