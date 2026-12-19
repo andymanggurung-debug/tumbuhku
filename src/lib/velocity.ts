@@ -11,7 +11,9 @@ export interface VelocityRow {
 }
 
 export function computeVelocity(entries: MeasurementEntry[]): VelocityRow[] {
-  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...entries]
+    .filter((e) => !e.implausibleConfirmed)
+    .sort((a, b) => a.date.localeCompare(b.date));
   const rows: VelocityRow[] = [];
 
   for (let i = 1; i < sorted.length; i++) {

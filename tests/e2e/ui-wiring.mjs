@@ -224,10 +224,27 @@ try {
     await page.click('button[type="submit"]');
     await page.waitForSelector('.modal');
     const modalText = await page.$eval('.modal', (el) => el.innerText);
-    if (!modalText.includes('Konfirmasi Nilai Ekstrem')) {
-      throw new Error(`[${tz}] Expected plausibility confirmation modal for weight 3200`);
+    if (!modalText.includes('Konfirmasi Nilai Ekstrem') || !modalText.includes('Maksud Anda 3.2 kg?')) {
+      throw new Error(`[${tz}] Expected plausibility modal + 3.2 kg suggestion for 3200`);
     }
-    console.log(`PASS [${tz}] Invalid & implausible ("abc" rejected, "3200" requires modal)`);
+    await clickBtn('Periksa Kembali');
+
+    // "-1" rejected, "0" accepted as 0 (not null), "12500" -> 12.5 kg, "490" -> 49 cm
+    await page.$eval('input[placeholder="cth: 8.5"]', (el) => { el.value = ''; });
+    await page.type('input[placeholder="cth: 8.5"]', '-1');
+    await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes('bukan angka desimal yang valid'));
+
+    await page.$eval('input[placeholder="cth: 8.5"]', (el) => { el.value = ''; });
+    await page.type('input[placeholder="cth: 8.5"]', '12500');
+    await page.type('input[placeholder="cth: 44.0"]', '490');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('.modal');
+    const modal2 = await page.$eval('.modal', (el) => el.innerText);
+    if (!modal2.includes('Maksud Anda 12.5 kg?') || !modal2.includes('Maksud Anda 49 cm (LK)?')) {
+      throw new Error(`[${tz}] Expected 12.5 kg and 49 cm suggestions`);
+    }
+    console.log(`PASS [${tz}] Invalid & implausible ("abc", "-1" rejected; "3200", "12500", "490" suggest fixes)`);
 
     await page.close();
   }

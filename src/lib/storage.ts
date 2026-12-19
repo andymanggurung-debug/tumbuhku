@@ -18,6 +18,7 @@ export interface MeasurementEntry {
   headCircCm: number | null;
   position: MeasurePosition;
   notes: string;
+  implausibleConfirmed?: boolean;
   createdAt: number;
 }
 

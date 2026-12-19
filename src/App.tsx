@@ -93,6 +93,7 @@ export function App() {
   const [pendingSave, setPendingSave] = useState<{
     entry: MeasurementEntry;
     warnings: string[];
+    suggestions: { field: 'weight' | 'height' | 'head'; label: string; fixed: number }[];
   } | null>(null);
 
   const measureSubmitRef = useRef<() => void>(() => {});
@@ -279,8 +280,22 @@ export function App() {
       position: entry.position,
     });
 
-    if (analysis.plausibilityWarnings.length > 0) {
-      setPendingSave({ entry, warnings: analysis.plausibilityWarnings });
+    const suggestions: { field: 'weight' | 'height' | 'head'; label: string; fixed: number }[] = [];
+    if (entry.weightKg != null && entry.weightKg >= 500 && entry.weightKg <= 20000) {
+      const fixed = Math.round((entry.weightKg / 1000) * 100) / 100;
+      suggestions.push({ field: 'weight', label: `Maksud Anda ${fixed} kg?`, fixed });
+    }
+    if (entry.heightCm != null && entry.heightCm >= 200 && entry.heightCm <= 1300) {
+      const fixed = Math.round((entry.heightCm / 10) * 10) / 10;
+      suggestions.push({ field: 'height', label: `Maksud Anda ${fixed} cm (PB/TB)?`, fixed });
+    }
+    if (entry.headCircCm != null && entry.headCircCm >= 200 && entry.headCircCm <= 1300) {
+      const fixed = Math.round((entry.headCircCm / 10) * 10) / 10;
+      suggestions.push({ field: 'head', label: `Maksud Anda ${fixed} cm (LK)?`, fixed });
+    }
+
+    if (analysis.plausibilityWarnings.length > 0 || suggestions.length > 0) {
+      setPendingSave({ entry, warnings: analysis.plausibilityWarnings, suggestions });
       return;
     }
 
@@ -301,11 +316,18 @@ export function App() {
   const confirmPendingSave = async () => {
     if (!pendingSave) return;
     try {
-      await persistMeasurement(pendingSave.entry);
+      await persistMeasurement({ ...pendingSave.entry, implausibleConfirmed: true });
       setPendingSave(null);
     } catch (err) {
       setStorageError(err instanceof Error ? err.message : 'Gagal menyimpan pengukuran.');
     }
+  };
+
+  const applySuggestion = (s: { field: 'weight' | 'height' | 'head'; fixed: number }) => {
+    if (s.field === 'weight') setMWeight(String(s.fixed));
+    if (s.field === 'height') setMHeight(String(s.fixed));
+    if (s.field === 'head') setMHead(String(s.fixed));
+    setPendingSave(null);
   };
 
   const handleExportJSON = () => {
@@ -711,6 +733,11 @@ export function App() {
                           {a.heightAdjustmentNote}
                         </div>
                       )}
+                      {m.implausibleConfirmed && (
+                        <div class="chip chip-red" style={{ marginBottom: '0.4rem' }}>
+                          ⚠️ Nilai ekstrem (tidak dihitung di kecepatan tumbuh)
+                        </div>
+                      )}
                       <IndicatorBadge res={a.results.BBU} />
                       <IndicatorBadge res={a.results.PBTBU} />
                       <IndicatorBadge res={a.results.BBPBTB} />
@@ -786,9 +813,18 @@ export function App() {
               </li>
             </ul>
             <p style={{ fontSize: '0.85rem' }}>Apakah Anda yakin ingin tetap menyimpan?</p>
+            {pendingSave.suggestions.length > 0 && (
+              <div class="row wrap gap-xs" style={{ marginBottom: '0.6rem' }}>
+                {pendingSave.suggestions.map((s, i) => (
+                  <button key={i} type="button" class="btn-primary" onClick={() => applySuggestion(s)}>
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div class="row gap-sm">
-              <button type="button" class="btn-primary" onClick={confirmPendingSave}>
-                Ya, Simpan
+              <button type="button" class="btn-secondary" onClick={confirmPendingSave}>
+                Tidak, simpan apa adanya
               </button>
               <button type="button" class="btn-secondary" onClick={() => setPendingSave(null)}>
                 Periksa Kembali
