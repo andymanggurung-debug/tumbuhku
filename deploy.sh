@@ -14,16 +14,23 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
-read -rsp "Masukkan BOT_TOKEN dari @BotFather: " BOT_TOKEN
-echo ""
-if [[ -z "$BOT_TOKEN" ]]; then
-  echo "Error: BOT_TOKEN tidak boleh kosong."
-  exit 1
-fi
+if [[ -f "$ENV_FILE" ]]; then
+  set -a
+  source "$ENV_FILE"
+  set +a
+  echo "Menggunakan konfigurasi yang sudah ada di $ENV_FILE."
+else
+  read -rsp "Masukkan BOT_TOKEN dari @BotFather: " BOT_TOKEN
+  echo ""
+  if [[ -z "$BOT_TOKEN" ]]; then
+    echo "Error: BOT_TOKEN tidak boleh kosong."
+    exit 1
+  fi
 
-read -rp "Masukkan MINI_APP_URL [$DEFAULT_URL]: " MINI_APP_URL
-MINI_APP_URL="${MINI_APP_URL:-$DEFAULT_URL}"
-[[ "$MINI_APP_URL" != */ ]] && MINI_APP_URL="${MINI_APP_URL}/"
+  read -rp "Masukkan MINI_APP_URL [$DEFAULT_URL]: " MINI_APP_URL
+  MINI_APP_URL="${MINI_APP_URL:-$DEFAULT_URL}"
+  [[ "$MINI_APP_URL" != */ ]] && MINI_APP_URL="${MINI_APP_URL}/"
+fi
 
 if ! id "$SERVICE_USER" &>/dev/null; then
   useradd --system --no-create-home --shell /usr/sbin/nologin "$SERVICE_USER"
